@@ -1,5 +1,6 @@
 """Tests for logbook descriptions."""
 
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -17,7 +18,7 @@ from custom_components.at.const import (
     EVENT_JOB_MISSED,
     EVENT_JOB_SCHEDULED,
 )
-from custom_components.at.lang.en import format_clock
+from custom_components.at.lang.en import EN, format_clock
 from custom_components.at.logbook import async_describe_events
 from homeassistant.components.recorder import Recorder
 from homeassistant.core import Event, HomeAssistant
@@ -82,6 +83,32 @@ async def test_logbook_failed_without_error(hass: HomeAssistant) -> None:
     describers = _describers(hass)
     event = Event(EVENT_JOB_FAILED, {"summary": SUMMARY, "due": "2026-11-18T07:00:00+00:00", "error": None})
     assert describers[EVENT_JOB_FAILED](event)["message"] == "failed Turn on Porch Light"
+
+
+@pytest.mark.parametrize(
+    ("responses", "message"),
+    [
+        pytest.param(
+            {**EN.responses, "clock": lambda dt: f"{dt:%H:%M}"},
+            "scheduled Turn on Porch Light for 23:00",
+            id="own_clock",
+        ),
+        pytest.param(
+            {key: value for key, value in EN.responses.items() if key != "clock"},
+            "scheduled Turn on Porch Light for 11:00 PM",
+            id="english_fallback",
+        ),
+    ],
+)
+async def test_logbook_uses_the_pack_clock(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, responses: dict[str, Any], message: str
+) -> None:
+    """A scheduled event shows its time in the pack's clock format, or the English one when the pack has none."""
+    await hass.config.async_set_time_zone("America/Los_Angeles")
+    pack = replace(EN, responses=responses)
+    monkeypatch.setattr("custom_components.at.logbook.get_language_pack", lambda _language: pack)
+    describe = _describers(hass)[EVENT_JOB_SCHEDULED]
+    assert describe(_event(EVENT_JOB_SCHEDULED))["message"] == message
 
 
 def test_format_clock() -> None:

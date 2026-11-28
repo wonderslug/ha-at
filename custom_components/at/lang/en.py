@@ -433,6 +433,7 @@ EN = LanguagePack(
         "announced": "Done",
         "spoken_time": format_spoken_time,
         "duration": format_duration,
+        "clock": format_clock,
     },
     logbook={
         "scheduled": "scheduled {summary} for {time}",

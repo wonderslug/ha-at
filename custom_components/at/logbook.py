@@ -46,7 +46,8 @@ def async_describe_events(
         values: dict[str, Any] = {"summary": data.get("summary", "")}
         if key == "scheduled":
             due = dt_util.parse_datetime(data["due"])
-            values["time"] = format_clock(dt_util.as_local(due)) if due else data["due"]
+            clock = pack.responses.get("clock", format_clock)
+            values["time"] = clock(dt_util.as_local(due)) if due else data["due"]
         elif key == "failed":
             if data.get("error"):
                 values["error"] = data["error"]
