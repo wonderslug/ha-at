@@ -22,4 +22,5 @@ jobs:
       - name: Record the review
         env:
           NUMBER: ${{ github.event.pull_request.number }}
-        run: echo "Review event on #${NUMBER}"
+        run: |
+          echo "Review event on #${NUMBER}"
