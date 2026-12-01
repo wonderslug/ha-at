@@ -28,6 +28,10 @@ pyproject.toml
 # and requirements_test.txt are blueprint-managed tooling and do get synced.
 requirements.txt
 
+# ── Test dependencies ─────────────────────────────────────────
+# Keeps pytest-homeassistant-custom-component matched to the 2026.10 minimum in hacs.json.
+requirements_test.txt
+
 # ── Command-line tools ──────────────────────────────────────
 # Your integration's own tools; mise.toml holds the blueprint's and does get synced.
 .config/mise/conf.d/project.toml
@@ -125,6 +129,12 @@ docs/
 # add PAT secrets, or adjust PR settings as you see fit.
 .github/workflows/template-sync.yml
 
+# ── Home Assistant 2026.10 workflows ─────────────────────────
+# The blueprint's versions test against pytest-homeassistant (2026.11+); this
+# project pins pytest-homeassistant-custom-component in requirements_test.txt.
+.github/workflows/dependabot-ha-stability-check.yml
+.github/workflows/newer-home-assistant.yml
+
 # ── Lockfiles ────────────────────────────────────────────────
 # Manage your own lockfile to avoid noisy, conflict-prone PRs.
 # Run `uv lock` manually after updating requirements*.txt.
@@ -140,3 +150,11 @@ uv.lock
 # only way to do that is the --skip flag in these two scripts (the CLI flag overrides config).
 script/spell
 script/spell-check
+
+# ── Added by script/prune-blueprint ──────────────────────────
+script/import-overlay
+script/tests/test_import_overlay.py
+script/blueprint-workspace
+ha-blueprint.code-workspace
+.claude/settings.project.json
+.markdownignore

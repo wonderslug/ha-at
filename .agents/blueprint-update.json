@@ -1,10 +1,11 @@
 {
   "identity": {
     "domain": "at",
-    "title": "at (placeholder)",
+    "title": "at: Scheduled Jobs",
     "prefix": "At",
     "owner": "wonderslug",
     "repository": "ha-at",
     "author": "Brian Towles"
-  }
+  },
+  "skipped": ["pytest-homeassistant"]
 }

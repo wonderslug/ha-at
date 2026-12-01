@@ -14,5 +14,5 @@
 #
 # Install with: uv pip install -r requirements_test.txt
 
-# Home Assistant's own test fixtures; each release matches one Home Assistant version
-pytest-homeassistant==2026.11.2
+# Test fixtures for custom integrations; 0.13.375 matches the 2026.10 minimum in hacs.json
+pytest-homeassistant-custom-component==0.13.375

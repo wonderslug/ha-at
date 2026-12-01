@@ -60,19 +60,20 @@ The project follows standard SemVer from `1.0.0` on:
 | Commit type                   | Version change                      |
 | ----------------------------- | ----------------------------------- |
 | `feat`                        | minor bump (e.g. `1.0.0` → `1.1.0`) |
-| `fix`, `perf`                 | patch bump (e.g. `1.0.0` → `1.0.1`) |
+| `fix`, `perf`, `build`        | patch bump (e.g. `1.0.0` → `1.0.1`) |
 | `feat!` or `BREAKING CHANGE:` | major bump (e.g. `1.0.0` → `2.0.0`) |
 
 ### What Appears in the Changelog
 
 Only user-facing changes appear in the public CHANGELOG:
 
-| Type                                      | Visible        |
-| ----------------------------------------- | -------------- |
-| `feat`                                    | ✅ Features    |
-| `fix`                                     | ✅ Bug Fixes   |
-| `perf`                                    | ✅ Performance |
-| `refactor`, `chore`, `docs`, `test`, `ci` | hidden         |
+| Type                                      | Visible                    |
+| ----------------------------------------- | -------------------------- |
+| `feat`                                    | ✅ 🎉 What's new           |
+| `fix`                                     | ✅ 🐛 Fixed                |
+| `perf`                                    | ✅ ⚡ More reliable        |
+| `build`                                   | ✅ 📦 Updated dependencies |
+| `refactor`, `chore`, `docs`, `test`, `ci` | hidden                     |
 
 ## Developer Scripts
 

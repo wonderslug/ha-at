@@ -14,7 +14,8 @@
     "haci-plan@ha-custom-integration-skills": true,
     "haci-publish@ha-custom-integration-skills": true,
     "haci-quality@ha-custom-integration-skills": true,
-    "haci-review@ha-custom-integration-skills": true
+    "haci-review@ha-custom-integration-skills": true,
+    "superpowers@anthropic-plugin-directory": true
   },
   "env": {
     "GIT_TERMINAL_PROMPT": "0",

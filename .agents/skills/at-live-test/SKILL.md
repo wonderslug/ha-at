@@ -5,7 +5,7 @@ description: >-
   scheduling phrases, voice sentence triggers, the LLM tools, and the at.* service actions — without leaving jobs
   behind. Use when asked to "try it on the dev instance", "test it live", "does this sentence work", "check it in
   Home Assistant", "reproduce this on the local instance", or after changing the time parser, the language pack,
-  the voice sentences or the scheduling path. Use alongside ha-coordinator-debug, which owns the run loop.
+  the voice sentences or the scheduling path. Use alongside blueprint-dev-instance, which owns the run loop.
   SYMPTOMS — load this if you are about to: schedule a test job and leave it pending; call at.cancel with all or
   at.clear_history on the shared instance; pass a list field such as status as key=value to script/ha call; test
   freshly edited Python without checking that Home Assistant restarted since; or report a live check as automated
@@ -15,7 +15,7 @@ description: >-
 # Live testing `at` on the development instance
 
 The instance is shared with the developer. Its run loop, restarts and log reading are in
-[`ha-coordinator-debug`](../ha-coordinator-debug/SKILL.md); `script/ha` itself is in
+[`blueprint-dev-instance`](../blueprint-dev-instance/SKILL.md); `script/ha` itself is in
 [`ha-cli.md`](../blueprint-tooling/references/ha-cli.md). This skill covers only what is specific to `at`.
 
 ## Before testing
@@ -60,4 +60,4 @@ them pending — for a test that waits for one to fire. `jobs` lists what is sti
 - Speech-to-text: `conversation.process` starts from text, so how an engine writes "forty five" is not tested.
 - Satellite and device context: it carries no device, so device-based source labels need the automated tests.
 - Durable coverage. A live check is evidence for this change only — report it as such, never as a test, and add the
-  automated test the change needs ([`ha-testing`](../ha-testing/SKILL.md)).
+  automated test the change needs (`haci-testing`).

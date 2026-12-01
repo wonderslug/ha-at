@@ -1,5 +1,8 @@
 {
   "name": "at: Scheduled Jobs",
   "homeassistant": "2026.10.0",
-  "hacs": "2.0.5"
+  "hacs": "2.0.5",
+  "zip_release": true,
+  "filename": "at.zip",
+  "hide_default_branch": true
 }

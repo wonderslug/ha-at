@@ -81,9 +81,15 @@ actions:
 
 ## Installation
 
-Search for **at: Scheduled Jobs** in the Marketplace (Home Assistant 2026.11 and newer) or in HACS, or open it directly:
+Search for **at: Scheduled Jobs** in the Marketplace (Home Assistant 2026.11 and newer) or in HACS, and download it.
+
+<!-- ha-marketplace:exclude-start -->
+
+Or open it directly:
 
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=wonderslug&repository=ha-at&category=integration)
+
+<!-- ha-marketplace:exclude-end -->
 
 Then add the integration:
 
@@ -107,9 +113,13 @@ The setup asks for nothing, and only one instance can be added. Then say or type
 - [Configuration and reference](docs/user/CONFIGURATION.md): voice phrases, announcements, LLM agents, the panel, entities, actions, events, options, and known limitations
 - [Examples](docs/user/EXAMPLES.md): automations and dashboards that use `at`
 
+<!-- ha-marketplace:exclude-start -->
+
 ## Contributing
 
 See [`docs/development/`](docs/development/) for the architecture and local setup.
+
+<!-- ha-marketplace:exclude-end -->
 
 ---
 
