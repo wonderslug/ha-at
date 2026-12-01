@@ -154,10 +154,23 @@
   "entity": {
     "sensor": {
       "next_job": {
-        "name": "Next job"
+        "name": "Next job",
+        "state_attributes": {
+          "job_id": {
+            "name": "Job ID"
+          },
+          "summary": {
+            "name": "Summary"
+          }
+        }
       },
       "pending_jobs": {
-        "name": "Pending jobs"
+        "name": "Pending jobs",
+        "state_attributes": {
+          "jobs": {
+            "name": "Jobs"
+          }
+        }
       }
     }
   },
