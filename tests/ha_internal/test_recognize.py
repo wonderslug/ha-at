@@ -1,9 +1,11 @@
 """Recognize a command without running it, and check its targets are exposed."""
 
 import contextlib
+import dataclasses
 from dataclasses import dataclass
 import json
 
+from hassil.recognize import RecognizeResult
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
@@ -13,6 +15,8 @@ from custom_components.at.ha_internal.intents import async_run_intent
 from custom_components.at.ha_internal.recognize import RecognizeError, async_recognize_command
 from custom_components.at.lang import get_language_pack
 from homeassistant.components.assist_satellite.const import AssistSatelliteEntityFeature
+from homeassistant.components.conversation import ConversationInput
+from homeassistant.components.conversation.default_agent import DefaultAgent
 from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
 from homeassistant.const import ATTR_FRIENDLY_NAME, EVENT_CALL_SERVICE
 from homeassistant.core import Context, Event, HomeAssistant
@@ -355,3 +359,70 @@ async def test_place_announcement_either_side_of_the_message(
     assert command.intent.slots["message"]["value"] == "the pizza is here"
     assert command.summary == 'Announce "the pizza is here" in Kitchen'
     assert_nothing_ran(hass, home)
+
+
+def _as_2026_12_agent(monkeypatch: pytest.MonkeyPatch, *, extra_first: str | None = None) -> None:
+    """Give the default agent Home Assistant 2026.12's ``async_recognize_intents`` in place of the old method."""
+    single = DefaultAgent.async_recognize_intent
+
+    async def async_recognize_intents(
+        self: DefaultAgent, user_input: ConversationInput, strict_intents_only: bool = False
+    ) -> list[RecognizeResult]:
+        results = []
+        if extra_first is not None:
+            results.append(await single(self, dataclasses.replace(user_input, text=extra_first)))
+        results.append(await single(self, user_input, strict_intents_only))
+        return [result for result in results if result is not None]
+
+    monkeypatch.delattr(DefaultAgent, "async_recognize_intent")
+    monkeypatch.setattr(DefaultAgent, "async_recognize_intents", async_recognize_intents, raising=False)
+
+
+async def test_recognizes_with_the_2026_12_agent(
+    hass: HomeAssistant, home: Home, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Home Assistant 2026.12 renamed the recognize-only method and returns a list."""
+    _as_2026_12_agent(monkeypatch)
+
+    command = await recognize(hass, "turn on the master bathroom light", home.office_device_id)
+
+    assert command.intent.type == "HassTurnOn"
+    assert command.targets.entity_ids == ["light.master_bathroom"]
+    assert_nothing_ran(hass, home)
+
+
+async def test_2026_12_agent_takes_the_first_result_with_targets(
+    hass: HomeAssistant, home: Home, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """As Home Assistant does, a result whose targets aren't exposed gives way to the next one."""
+    _as_2026_12_agent(monkeypatch, extra_first="turn on the garage light")
+
+    command = await recognize(hass, "turn on the master bathroom light", home.office_device_id)
+
+    assert command.targets.entity_ids == ["light.master_bathroom"]
+    assert_nothing_ran(hass, home)
+
+
+async def test_2026_12_agent_reports_the_last_result_failure(
+    hass: HomeAssistant, home: Home, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _as_2026_12_agent(monkeypatch, extra_first="turn on the garage light")
+
+    with pytest.raises(RecognizeError) as err:
+        await recognize(hass, "turn on the zzz light", home.office_device_id)
+
+    assert err.value.code == "no_target"
+    assert "zzz" in err.value.message
+    assert "garage" not in err.value.message.lower()
+    assert_nothing_ran(hass, home)
+
+
+async def test_2026_12_agent_without_results_is_no_match(
+    hass: HomeAssistant, home: Home, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _as_2026_12_agent(monkeypatch)
+
+    with pytest.raises(RecognizeError) as err:
+        await recognize(hass, "sing me a song about turnips", home.office_device_id)
+
+    assert err.value.code == "no_match"

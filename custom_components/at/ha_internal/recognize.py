@@ -2,8 +2,8 @@
 Recognize a spoken command without running it, and check that its targets are exposed.
 
 Uses the default agent's recognize-only path (docs/development/SPIKE-FINDINGS.md item 2):
-``DefaultAgent.async_recognize_intent`` (non-strict, called once per text because of its
-intent cache), then ``intent.async_match_targets(..., assistant="conversation")`` to tell an
+``DefaultAgent.async_recognize_intents`` (``async_recognize_intent`` before Home Assistant
+2026.12; non-strict, called once per text because of its intent cache), then ``intent.async_match_targets(..., assistant="conversation")`` to tell an
 exposed target from an unexposed or unknown one. Every private Home Assistant import the
 recognizer needs lives in this module.
 """
@@ -262,6 +262,21 @@ def _automation_command(
     )
 
 
+async def _async_recognize(agent: DefaultAgent, user_input: conversation.ConversationInput) -> list[RecognizeResult]:
+    """Return the recognitions to try in order, from either the 2026.12+ or the older recognize-only method."""
+    if (recognize_intents := getattr(agent, "async_recognize_intents", None)) is not None:
+        return list(await recognize_intents(user_input))
+    result = await agent.async_recognize_intent(user_input)
+    return [] if result is None else [result]
+
+
+def _intent_and_slots(result: RecognizeResult, pack: LanguagePack) -> tuple[str, dict[str, Any]]:
+    intent_type = result.intent.name
+    if is_refused_intent(intent_type):
+        raise RecognizeError("refused", pack.recognize_errors.get("refused", intent_type))
+    return intent_type, _slots(result)
+
+
 async def async_recognize_command(
     hass: HomeAssistant,
     text: str,
@@ -297,30 +312,51 @@ async def async_recognize_command(
 
     if (question := missing_message(hass, pack, text)) is not None:
         raise RecognizeError("no_message", question)
+    args = (hass, agent, text, language, device_id, satellite_id, pack, time_last)
     if (announcement := parse_announcement(hass, pack, text)) is not None:
-        intent_type, slots = announcement.intent_type, announcement.slots
-    else:
-        # Non-strict, and only once: a strict call first poisons the agent's intent cache.
-        result = await agent.async_recognize_intent(
-            conversation.ConversationInput(
-                text=text,
-                context=context,
-                conversation_id=None,
-                device_id=device_id,
-                satellite_id=satellite_id,
-                language=language,
-                agent_id=conversation.HOME_ASSISTANT_AGENT,
-            )
-        )
-        if result is None:
-            raise RecognizeError("no_match", pack.recognize_errors.get("no_match", text))
-        intent_type = result.intent.name
-        if is_refused_intent(intent_type):
-            raise RecognizeError("refused", pack.recognize_errors.get("refused", intent_type))
-        if result.unmatched_entities:
-            raise await _unmatched_error(hass, agent, result, language, pack, text)
-        slots = _slots(result)
+        return await _async_command(*args, announcement.intent_type, announcement.slots)
 
+    # Non-strict, and only once: a strict call first poisons the agent's intent cache.
+    results = await _async_recognize(
+        agent,
+        conversation.ConversationInput(
+            text=text,
+            context=context,
+            conversation_id=None,
+            device_id=device_id,
+            satellite_id=satellite_id,
+            language=language,
+            agent_id=conversation.HOME_ASSISTANT_AGENT,
+        ),
+    )
+    if not results:
+        raise RecognizeError("no_match", pack.recognize_errors.get("no_match", text))
+    # As the default agent does: the first result that finds its targets wins, the last one words the failure.
+    for result in results[:-1]:
+        try:
+            return await _async_command(*args, *_intent_and_slots(result, pack))
+        except RecognizeError as err:
+            if err.code != "no_target":
+                raise
+    result = results[-1]
+    if result.unmatched_entities and not is_refused_intent(result.intent.name):
+        raise await _unmatched_error(hass, agent, result, language, pack, text)
+    return await _async_command(*args, *_intent_and_slots(result, pack))
+
+
+async def _async_command(
+    hass: HomeAssistant,
+    agent: DefaultAgent,
+    text: str,
+    language: str,
+    device_id: str | None,
+    satellite_id: str | None,
+    pack: LanguagePack,
+    time_last: bool,
+    intent_type: str,
+    slots: dict[str, Any],
+) -> RecognizedCommand:
+    """Check the targets of a recognized intent and describe it."""
     if time_last and intent_type in TIME_LAST_REFUSED_INTENT_TYPES:
         raise RecognizeError("refused", pack.recognize_errors.get("refused", intent_type))
     # Fix the area the default agent would prefer now, so the job prefers the same one later.
