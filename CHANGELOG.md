@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.0.0](https://github.com/wonderslug/ha-at/compare/v1.0.2...v2.0.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* **service-actions:** require admin to cancel raw-action jobs and clear history ([#82](https://github.com/wonderslug/ha-at/issues/82))
+
+### 🎉 What's new
+
+* **service-actions:** require admin to cancel raw-action jobs and clear history ([#82](https://github.com/wonderslug/ha-at/issues/82)) ([85acafa](https://github.com/wonderslug/ha-at/commit/85acafa9354969f7cca70173ff0d883fdb42ee1d))
+
+
+### 🐛 Fixed
+
+* **logbook:** format scheduled times with the language pack's clock ([#74](https://github.com/wonderslug/ha-at/issues/74)) ([b3a862b](https://github.com/wonderslug/ha-at/commit/b3a862b9f363a6578963eac6a6f881c504529d0f))
+* **translations:** name the sensors' state attributes ([#77](https://github.com/wonderslug/ha-at/issues/77)) ([036bcc0](https://github.com/wonderslug/ha-at/commit/036bcc0ffd0ff1837f6b92c4a13b04060725d463))
+* **voice:** keep each language's own words when a second voice pack is loaded ([#67](https://github.com/wonderslug/ha-at/issues/67)) ([2263d3c](https://github.com/wonderslug/ha-at/commit/2263d3cbd9b71b1f8c2d3db5d729bb3cf27b2203))
+* **voice:** recognize commands on Home Assistant 2026.12 ([#81](https://github.com/wonderslug/ha-at/issues/81)) ([ce43468](https://github.com/wonderslug/ha-at/commit/ce4346824b111d7fc09105cdd111ac32497dbd45))
+
 ## [1.0.2](https://github.com/wonderslug/ha-at/compare/v1.0.1...v1.0.2) (2026-11-24)
 
 
