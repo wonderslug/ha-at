@@ -25,6 +25,14 @@ def async_get_manager(hass: HomeAssistant) -> JobManager:
     raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_loaded")
 
 
+async def async_is_admin(hass: HomeAssistant, context: Context | None) -> bool:
+    """Return whether a call may do what needs an administrator; a call with no user (an automation or script) may."""
+    if context is None or context.user_id is None:
+        return True
+    user = await hass.auth.async_get_user(context.user_id)
+    return user is not None and user.is_admin
+
+
 async def async_require_admin(hass: HomeAssistant, context: Context | None) -> None:
     """
     Reject a call made by a user who is not an administrator.
@@ -35,10 +43,7 @@ async def async_require_admin(hass: HomeAssistant, context: Context | None) -> N
         Unauthorized: the calling user is not an administrator.
 
     """
-    if context is None or context.user_id is None:
-        return
-    user = await hass.auth.async_get_user(context.user_id)
-    if user is None or not user.is_admin:
+    if not await async_is_admin(hass, context):
         raise Unauthorized(context=context)
 
 

@@ -1411,9 +1411,12 @@ function Vt(e, t) {
 	return t.kind !== "removed" && (n.status === "pending" ? i.pending.push(n) : n.status === "running" ? i.running.push(n) : i.history.push(n)), Bt(i);
 }
 function Ht(e, t) {
+	return t || !e.raw_action;
+}
+function Ut(e, t) {
 	return t("upcoming_table.title", { count: e.pending.length });
 }
-function Ut(e, t, n, r = 15) {
+function Wt(e, t, n, r = 15) {
 	let i = t === "all" ? e : e.filter((e) => e.status === t);
 	return {
 		rows: n ? i : i.slice(0, r),
@@ -1421,12 +1424,12 @@ function Ut(e, t, n, r = 15) {
 	};
 }
 // src/components/history-table.ts
-var Wt = {
+var Gt = {
 	done: n,
 	failed: e,
 	missed: r,
 	cancelled: t
-}, Gt = [
+}, Kt = [
 	"all",
 	"done",
 	"failed",
@@ -1471,7 +1474,7 @@ var Wt = {
 				title: "",
 				type: "icon",
 				showNarrow: !0,
-				template: (e) => T`<ha-svg-icon class="status ${e.job.status}" title=${this.localize(`history_table.filter_${e.job.status}`)} .path=${Wt[e.job.status] ?? "M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M10 17L5 12L6.41 10.59L10 14.17L17.59 6.58L19 8L10 17Z"}></ha-svg-icon>`
+				template: (e) => T`<ha-svg-icon class="status ${e.job.status}" title=${this.localize(`history_table.filter_${e.job.status}`)} .path=${Gt[e.job.status] ?? "M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M10 17L5 12L6.41 10.59L10 14.17L17.59 6.58L19 8L10 17Z"}></ha-svg-icon>`
 			},
 			when: {
 				title: this.localize("history_table.column_time"),
@@ -1499,7 +1502,7 @@ var Wt = {
 		t && this.fire("open-job", { job: t });
 	}
 	render() {
-		let { rows: e, matching: t } = Ut(this.history, this.filter, this.expanded), n = this.hass?.locale?.language ?? this.hass?.language ?? "en", r = this.hass?.config.time_zone ?? "UTC", i = e.map((e) => ({
+		let { rows: e, matching: t } = Wt(this.history, this.filter, this.expanded), n = this.hass?.locale?.language ?? this.hass?.language ?? "en", r = this.hass?.config.time_zone ?? "UTC", i = e.map((e) => ({
 			id: e.id,
 			job: e,
 			when: R(new Date(e.finished_at ?? e.due), new Date(this.now), n, r),
@@ -1508,7 +1511,7 @@ var Wt = {
 		}));
 		return T`<ha-card .header=${this.localize("history_table.title")}>
       <div class="chips">
-        ${Gt.map((e) => T`<ha-filter-chip .label=${this.localize(`history_table.filter_${e}`)} .selected=${Tt(this.filter === e)} @click=${(t) => this.selectFilter(t, e)}></ha-filter-chip>`)}
+        ${Kt.map((e) => T`<ha-filter-chip .label=${this.localize(`history_table.filter_${e}`)} .selected=${Tt(this.filter === e)} @click=${(t) => this.selectFilter(t, e)}></ha-filter-chip>`)}
       </div>
       <ha-data-table
         .columns=${this.columns}
@@ -1625,7 +1628,7 @@ var Q = class extends P {
 		return et(t.getTime(), this.now) || R(t, new Date(this.now), this.hass?.locale?.language ?? this.hass?.language ?? "en", this.hass?.config.time_zone ?? "UTC");
 	}
 	actions(e) {
-		return e.running ? D : T`${this.isAdmin || !e.job.raw_action ? T`<ha-icon-button .label=${this.localize("upcoming_table.run_now")} .path=${"M8,5.14V19.14L19,12.14L8,5.14Z"} @click=${(t) => this.fire("run-job", e.job, t)}></ha-icon-button>` : D}
+		return e.running || !Ht(e.job, this.isAdmin) ? D : T`<ha-icon-button .label=${this.localize("upcoming_table.run_now")} .path=${"M8,5.14V19.14L19,12.14L8,5.14Z"} @click=${(t) => this.fire("run-job", e.job, t)}></ha-icon-button>
       <ha-icon-button .label=${this.localize("upcoming_table.cancel")} .path=${"M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"} @click=${(t) => this.fire("cancel-job", e.job, t)}></ha-icon-button>`;
 	}
 	get columns() {
@@ -1663,7 +1666,7 @@ var Q = class extends P {
 			summary: e.summary,
 			source: Nt(e, this.hass, this.localize)
 		}), t = [...this.running.map((t) => e(t, !0)), ...this.pending.map((t) => e(t, !1))];
-		return T`<ha-card .header=${Ht({
+		return T`<ha-card .header=${Ut({
 			pending: this.pending,
 			running: this.running,
 			history: []
@@ -1689,7 +1692,7 @@ var Q = class extends P {
 };
 U([I({ attribute: !1 })], Q.prototype, "hass", void 0), U([I({ attribute: !1 })], Q.prototype, "localize", void 0), U([I({ attribute: !1 })], Q.prototype, "pending", void 0), U([I({ attribute: !1 })], Q.prototype, "running", void 0), U([I({ type: Number })], Q.prototype, "now", void 0), U([I({ type: Boolean })], Q.prototype, "isAdmin", void 0), U([I({ type: Boolean })], Q.prototype, "narrow", void 0), Q = U([F("at-upcoming-table")], Q);
 // ../custom_components/at/translations/en.json
-var Kt = {
+var qt = {
 	panel: {
 		title: "Scheduled Jobs",
 		update_needed: "This panel needs an update for this Home Assistant version.",
@@ -1798,22 +1801,22 @@ var Kt = {
 		cancelled_from_assist_device: "Cancelled from Assist · {device}",
 		cancelled_from_assist_device_by_user: "Cancelled from Assist · {device} by {name}"
 	}
-}, qt = "component.at.config_panel.";
-function Jt(e, t) {
-	let n = Kt;
+}, Jt = "component.at.config_panel.";
+function Yt(e, t) {
+	let n = qt;
 	for (let t of e.split(".")) {
 		if (typeof n != "object" || !n) return "";
 		n = n[t];
 	}
 	return typeof n == "string" ? n.replace(/\{(\w+)\}/g, (e, n) => t && n in t ? String(t[n]) : e) : "";
 }
-function Yt(e) {
-	return (t, n) => e.localize(`${qt}${t}`, n) || Jt(t, n) || t;
+function Xt(e) {
+	return (t, n) => e.localize(`${Jt}${t}`, n) || Yt(t, n) || t;
 }
 // src/reconnect.ts
-var Xt = 1e3, Zt = 3e4;
-function Qt(e) {
-	return Math.min(Xt * 2 ** Math.min(e, 10), Zt);
+var Zt = 1e3, Qt = 3e4;
+function $t(e) {
+	return Math.min(Zt * 2 ** Math.min(e, 10), Qt);
 }
 // src/at-panel.ts
 var $ = class extends P {
@@ -1855,7 +1858,7 @@ var $ = class extends P {
 		let e = this.hass;
 		return e ? (this.localizeFor?.hass !== e && (this.localizeFor = {
 			hass: e,
-			localize: Yt(e)
+			localize: Xt(e)
 		}), this.localizeFor.localize) : (e) => e;
 	}
 	async start() {
@@ -1887,7 +1890,7 @@ var $ = class extends P {
 	}
 	scheduleRetry() {
 		if (this.reconnecting = !0, this.gone) return;
-		let e = Qt(this.attempt++);
+		let e = $t(this.attempt++);
 		window.clearTimeout(this.retryTimer), this.retryTimer = window.setTimeout(() => void this.subscribe(), e);
 	}
 	async call(e) {
@@ -1906,8 +1909,8 @@ var $ = class extends P {
 			return;
 		}
 		this.confirmCancelAll = !1;
-		let t = this.data.pending.map((e) => e.id);
-		t.length && this.call(() => Ve(e, t));
+		let t = this.atInfo?.is_admin ?? !1, n = this.data.pending.filter((e) => Ht(e, t)).map((e) => e.id);
+		n.length && this.call(() => Ve(e, n));
 	}
 	clearHistory() {
 		let e = this.hass;
@@ -1938,7 +1941,7 @@ var $ = class extends P {
         >
           <ha-icon-button slot="trigger" .label=${e("panel.more_options")} .path=${"M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z"}></ha-icon-button>
           <ha-dropdown-item value="cancel-all">${e(this.confirmCancelAll ? "panel.confirm_cancel_all" : "panel.cancel_all")}</ha-dropdown-item>
-          <ha-dropdown-item value="clear-history">${e("panel.clear_history")}</ha-dropdown-item>
+          ${t ? T`<ha-dropdown-item value="clear-history">${e("panel.clear_history")}</ha-dropdown-item>` : D}
         </ha-dropdown>
         <div class="content" @run-job=${this.onRun} @cancel-job=${this.onCancel} @reschedule-job=${this.onReschedule} @open-job=${this.onOpen}>
           ${this.reconnecting ? T`<div class="notice">${e("panel.reconnecting")}</div>` : D}

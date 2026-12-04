@@ -9,6 +9,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 from custom_components.at.core.manager import JobManager
 from custom_components.at.core.models import Job, JobKind, JobStatus, Result, Source, Targets, Via, new_job_id
 from custom_components.at.voice.intents import INTENT_CANCEL, INTENT_LIST, INTENT_SCHEDULE, AtListHandler
+from homeassistant.auth.models import User
 from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
 from homeassistant.const import ATTR_FRIENDLY_NAME
 from homeassistant.core import Context, HomeAssistant
@@ -57,7 +58,9 @@ def speech(response) -> str:
     return response.speech["plain"]["speech"]
 
 
-async def add_job(manager: JobManager, summary: str, hours: int, via: Via = Via.VOICE, names=()) -> Job:
+async def add_job(
+    manager: JobManager, summary: str, hours: int, via: Via = Via.VOICE, names=(), *, raw_action: bool = False
+) -> Job:
     return await manager.async_add(
         Job(
             id=new_job_id(),
@@ -70,7 +73,7 @@ async def add_job(manager: JobManager, summary: str, hours: int, via: Via = Via.
             original_text=summary,
             intent=None,
             action=None,
-            raw_action=False,
+            raw_action=raw_action,
             targets=Targets(names=list(names)),
             source=Source(via=via, user_id=None, device_id=None, agent_id=None),
             result=Result(),
@@ -140,6 +143,71 @@ async def test_at_cancel_intent_all_skips_service(hass: HomeAssistant, manager: 
     assert manager.history()[0].result.cancelled_user_id == "voice-user"
     assert [j.id for j in manager.pending()] == [kept.id]
     assert manager.history()[0].result.cancelled_by == "voice"
+
+
+async def test_at_cancel_all_non_admin_skips_raw_actions(
+    hass: HomeAssistant, manager: JobManager, hass_read_only_user: User
+) -> None:
+    await add_job(manager, "Turn on Porch Light", 1)
+    kept = await add_job(manager, "Turn on Hall Light", 2, via=Via.PANEL, raw_action=True)
+
+    response = await intent.async_handle(
+        hass,
+        "test",
+        INTENT_CANCEL,
+        {"all": {"value": True}},
+        language="en",
+        context=Context(user_id=hass_read_only_user.id),
+    )
+
+    assert speech(response) == "Cancelled 1 job. 1 job only an administrator can cancel was left alone."
+    assert [j.id for j in manager.pending()] == [kept.id]
+
+
+async def test_at_cancel_all_admin_takes_raw_actions(
+    hass: HomeAssistant, manager: JobManager, hass_admin_user: User
+) -> None:
+    await add_job(manager, "Turn on Hall Light", 2, via=Via.PANEL, raw_action=True)
+
+    response = await intent.async_handle(
+        hass,
+        "test",
+        INTENT_CANCEL,
+        {"all": {"value": True}},
+        language="en",
+        context=Context(user_id=hass_admin_user.id),
+    )
+
+    assert speech(response) == "Cancelled 1 job."
+    assert manager.pending() == []
+
+
+async def test_at_cancel_one_raw_action_non_admin_refused(
+    hass: HomeAssistant, manager: JobManager, hass_read_only_user: User
+) -> None:
+    await add_job(manager, "Turn on Porch Light", 1, via=Via.PANEL, names=["Porch Light"], raw_action=True)
+
+    response = await intent.async_handle(
+        hass,
+        "test",
+        INTENT_CANCEL,
+        {"name": {"value": "porch"}},
+        language="en",
+        context=Context(user_id=hass_read_only_user.id),
+    )
+
+    assert response.response_type == intent.IntentResponseType.ERROR
+    assert speech(response).startswith("Only an administrator can cancel turn on Porch Light")
+    assert len(manager.pending()) == 1
+
+
+async def test_at_cancel_one_raw_action_without_user(hass: HomeAssistant, manager: JobManager) -> None:
+    await add_job(manager, "Turn on Porch Light", 1, via=Via.PANEL, names=["Porch Light"], raw_action=True)
+
+    response = await handle(hass, INTENT_CANCEL, {"name": "porch"})
+
+    assert speech(response).startswith("Cancelled: turn on Porch Light")
+    assert manager.pending() == []
 
 
 async def test_at_cancel_all_records_satellite(hass: HomeAssistant, manager: JobManager) -> None:

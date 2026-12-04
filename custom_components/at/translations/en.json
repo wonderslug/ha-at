@@ -82,7 +82,7 @@
     },
     "cancel": {
       "name": "Cancel",
-      "description": "Cancels scheduled jobs by ID, or all of them.",
+      "description": "Cancels scheduled jobs by ID, or all of them. A job only an administrator can run also needs an administrator to cancel.",
       "fields": {
         "job_id": {
           "name": "Job ID",
@@ -106,7 +106,7 @@
     },
     "clear_history": {
       "name": "Clear history",
-      "description": "Deletes every finished job from the history.",
+      "description": "Deletes every finished job from the history. Needs an administrator.",
       "fields": {}
     }
   },

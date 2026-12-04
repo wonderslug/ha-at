@@ -322,6 +322,34 @@ async def test_cancel_any_users_job(
     assert manager.get(job.id).result.cancelled_user_id == hass_read_only_user.id
 
 
+async def test_cancel_raw_action_non_admin_unauthorized(
+    hass: HomeAssistant, manager: JobManager, user_client: Client
+) -> None:
+    """A non-admin can't cancel a raw action, and one among several refuses the whole request."""
+    raw = await manager.async_add(make_job(DUE, raw_action=True))
+    picked = await manager.async_add(make_job(DUE))
+    response = await send(user_client, "cancel", job_ids=[picked.id, raw.id])
+    assert response["error"]["code"] == "unauthorized"
+    assert len(manager.pending()) == 2
+
+
+async def test_cancel_finished_raw_action_non_admin_unauthorized(
+    hass: HomeAssistant, manager: JobManager, user_client: Client
+) -> None:
+    """A non-admin is refused for a raw action before its status is checked."""
+    job = await manager.async_add(make_job(DUE, raw_action=True))
+    await manager.async_cancel(job.id, "voice")
+    response = await send(user_client, "cancel", job_ids=[job.id])
+    assert response["error"]["code"] == "unauthorized"
+
+
+async def test_cancel_raw_action_admin(hass: HomeAssistant, manager: JobManager, admin_client: Client) -> None:
+    """An administrator can cancel a raw action."""
+    job = await manager.async_add(make_job(DUE, raw_action=True))
+    response = await send(admin_client, "cancel", job_ids=[job.id])
+    assert response["result"] == {"cancelled": [job.id]}
+
+
 async def test_cancel_errors(hass: HomeAssistant, manager: JobManager, admin_client: Client) -> None:
     """Unknown and finished jobs get stable error codes."""
     response = await send(admin_client, "cancel", job_ids=["nope"])
@@ -422,12 +450,23 @@ async def test_reschedule_raw_action_non_admin_unauthorized(
     assert len(manager.pending()) == 1
 
 
-async def test_clear_history(hass: HomeAssistant, manager: JobManager, user_client: Client) -> None:
-    """Anyone can clear the history."""
+async def test_clear_history(hass: HomeAssistant, manager: JobManager, admin_client: Client) -> None:
+    """An administrator can clear the history."""
+    job = await manager.async_add(make_job(DUE))
+    await manager.async_cancel_many([job.id], "test")
+    response = await send(admin_client, "clear_history")
+    assert response["result"] == {"removed": 1}
+
+
+async def test_clear_history_non_admin_unauthorized(
+    hass: HomeAssistant, manager: JobManager, user_client: Client
+) -> None:
+    """A non-admin can't clear the history, and nothing is removed."""
     job = await manager.async_add(make_job(DUE))
     await manager.async_cancel_many([job.id], "test")
     response = await send(user_client, "clear_history")
-    assert response["result"] == {"removed": 1}
+    assert response["error"]["code"] == "unauthorized"
+    assert len(manager.history()) == 1
 
 
 @pytest.mark.parametrize(

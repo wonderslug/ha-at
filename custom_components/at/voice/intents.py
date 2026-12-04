@@ -9,11 +9,13 @@ from custom_components.at.core.models import Job, Via
 from custom_components.at.core.timeparse import TimeParseError, parse_time_text
 from custom_components.at.lang import LanguagePack, get_language_pack, message
 from custom_components.at.lang.en import UNSUPPORTED_LANGUAGE
+from custom_components.at.service_actions.common import async_is_admin
 from custom_components.at.voice.announce import PlaceAnnounceHandler
 from custom_components.at.voice.automation import AutomationRunHandler
 from custom_components.at.voice.queries import (
     CancelQuery,
     ambiguous_speech,
+    cancel_admin_only_speech,
     cancel_all_speech,
     cancel_none_speech,
     cancel_one_speech,
@@ -212,11 +214,15 @@ class AtCancelHandler(_AtHandler):
         by = str(self._via_for(intent_obj))
         pending = manager.pending()
 
+        is_admin = await async_is_admin(intent_obj.hass, intent_obj.context)
         if _slot(intent_obj, "all") is True:
             matches = match_for_cancel(pending, CancelQuery(all=True), now, tz)
+            admin_only = 0 if is_admin else sum(1 for j in matches if j.raw_action)
+            if not is_admin:
+                matches = [j for j in matches if not j.raw_action]
             await manager.async_cancel_many([j.id for j in matches], by, intent_obj.context, intent_obj.device_id)
             left_alone = sum(1 for j in pending if j.source.via == Via.SERVICE)
-            return _speak(intent_obj, cancel_all_speech(pack, len(matches), left_alone))
+            return _speak(intent_obj, cancel_all_speech(pack, len(matches), left_alone, admin_only))
 
         query = CancelQuery(name=_text_slot(intent_obj, "name"))
         if (time_text := _text_slot(intent_obj, "time")) is not None:
@@ -230,6 +236,8 @@ class AtCancelHandler(_AtHandler):
         if len(matches) > 1:
             return _speak(intent_obj, ambiguous_speech(pack, matches, query.name, now, tz))
         job: Job = matches[0]
+        if job.raw_action and not is_admin:
+            return _error(intent_obj, cancel_admin_only_speech(pack, job, now, tz))
         await manager.async_cancel(job.id, by, intent_obj.context, intent_obj.device_id)
         return _speak(intent_obj, cancel_one_speech(pack, job, now, tz))
 

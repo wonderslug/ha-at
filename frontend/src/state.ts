@@ -38,6 +38,11 @@ export function applyChange(state: PanelState, change: { kind: JobChangeKind; jo
 }
 
 /** The Upcoming card's heading, with the number of pending jobs (spec 7.5). */
+/** Whether this user may run, cancel or reschedule the job: a raw action needs an administrator. */
+export function canManage(job: Job, isAdmin: boolean): boolean {
+  return isAdmin || !job.raw_action;
+}
+
 export function upcomingLabel(state: PanelState, localize: Localize): string {
   return localize("upcoming_table.title", { count: state.pending.length });
 }

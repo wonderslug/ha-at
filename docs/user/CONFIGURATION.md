@@ -54,7 +54,7 @@ An hour after 12 needs its minutes or a 24-hour wording: `at 18` and `at twenty`
 | `cancel the 6 pm job` / `cancel the job at 6:30`      | Cancels the job at that time                                           |
 | `cancel the porch light job`                          | Cancels jobs for that target                                           |
 
-When two jobs match, `at` names their times and asks you to say "cancel the 6 pm job".
+When two jobs match, `at` names their times and asks you to say "cancel the 6 pm job". A job only an administrator can run now also needs an administrator to cancel by voice; for anyone else, `cancel everything` leaves it and says how many it left.
 
 ### Announcements
 
@@ -108,8 +108,8 @@ The model passes the user's time phrase verbatim, such as "at 6am" or "in 20 min
 
 The **Scheduled Jobs** sidebar panel has two tabs:
 
-- **Upcoming**: pending and running jobs, with **Run now** and **Cancel** buttons and a details view.
-- **History**: finished jobs, filterable by status. The three-dot menu has **Clear history**.
+- **Upcoming**: pending and running jobs, with **Run now** and **Cancel** buttons and a details view. The buttons are hidden on jobs you aren't allowed to run or cancel.
+- **History**: finished jobs, filterable by status. The three-dot menu has **Clear history**, shown to administrators only.
 
 Select **+ Add job** to open the **Add job** dialog:
 
@@ -117,7 +117,7 @@ Select **+ Add job** to open the **Add job** dialog:
 - **Pick it**: choose any action, its targets and its options, using the same form Home Assistant uses to perform an action, and a time. For the time, use the date and time field or the **+15m** and **+1h** chips. Any signed-in user can schedule one action with fixed values this way; templates need an administrator.
 - **Sequence**: several steps, built with the automation editor's step list or its YAML view. This tab is shown to administrators only. If Home Assistant's editor elements cannot be loaded, **Pick it** falls back to a verb, target and variables form, and **Sequence** to a JSON list of actions.
 
-An action scheduled by an administrator, an action scheduled by an automation or script, and any job with several steps or templates can only be run now, rescheduled or completed by an administrator. Jobs scheduled by voice or typed as a sentence are not affected. A job fails if the person who scheduled it has been removed, with the message "The user who scheduled this job no longer exists".
+An action scheduled by an administrator, an action scheduled by an automation or script, and any job with several steps or templates can only be run now, rescheduled, completed or canceled by an administrator. Jobs scheduled by voice or typed as a sentence are not affected. A job fails if the person who scheduled it has been removed, with the message "The user who scheduled this job no longer exists".
 
 ## Entities
 
@@ -132,7 +132,7 @@ In `todo.at_scheduled`:
 - Add an item to schedule it. Write the time in the text ("turn on the porch light at 6 pm") or set the due date.
 - Change an item's due date to move a pending job.
 - Mark an item completed to run it now.
-- Delete an item to cancel a pending job or remove a finished one.
+- Delete an item to cancel a pending job or remove a finished one. Removing a finished job, or canceling a job only an administrator can run, needs an administrator.
 
 Running jobs do not appear in the list.
 
@@ -181,7 +181,9 @@ response_variable: jobs
 
 ### `at.cancel`
 
-Cancels pending jobs by `job_id` (one or several) or all of them with `all: true`. Returns the cancelled ids. Unlike the voice command, `all: true` also cancels jobs created by actions.
+Cancels pending jobs by `job_id` (one or several) or all of them with `all: true`. Returns the cancelled ids in `cancelled`. Unlike the voice command, `all: true` also cancels jobs created by actions.
+
+Canceling a job that only an administrator can run now also needs an administrator. Given such a job by `job_id`, a non-administrator's call is refused and nothing is cancelled. With `all: true`, a non-administrator's call cancels the rest and returns the jobs it left in `skipped`. Automations and scripts can cancel any job.
 
 ```yaml
 action: at.cancel
@@ -201,7 +203,7 @@ data:
 
 ### `at.clear_history`
 
-Deletes every finished job.
+Deletes every finished job. Needs an administrator; automations and scripts can always call it.
 
 ```yaml
 action: at.clear_history

@@ -125,10 +125,12 @@ class AtScheduledTodo(AtEntity, TodoListEntity):
             raise job_not_pending(uid) from err
 
     async def async_delete_todo_items(self, uids: list[str]) -> None:
-        """Cancel pending jobs and delete finished ones."""
+        """Cancel pending jobs and delete finished ones; a raw action or a finished job needs an administrator."""
         jobs = [self._get(uid) for uid in uids]
         pending = [job.id for job in jobs if job.status is JobStatus.PENDING]
         finished = [job.id for job in jobs if job.status is not JobStatus.PENDING]
+        if finished or any(job.raw_action for job in jobs if job.status is JobStatus.PENDING):
+            await async_require_admin(self.hass, self._context)
         try:
             if pending:
                 await self._manager.async_cancel_many(pending, str(Via.TODO), self._context)

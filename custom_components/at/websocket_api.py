@@ -237,14 +237,20 @@ async def ws_schedule(
 async def ws_cancel(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any], manager: JobManager
 ) -> None:
-    """Cancel pending jobs; the queue is shared, so anyone may."""
+    """Cancel pending jobs; a raw action needs an administrator, and one refuses the whole request."""
     job_ids: list[str] = msg["job_ids"]
+    jobs: list[Job] = []
     for job_id in job_ids:
         job = _get_job(connection, msg, manager, job_id)
         if job is None:
             return
+        jobs.append(job)
+    if not connection.user.is_admin and any(job.raw_action for job in jobs):
+        _unauthorized(connection, msg)
+        return
+    for job in jobs:
         if job.status is not JobStatus.PENDING:
-            _not_pending(connection, msg, job_id)
+            _not_pending(connection, msg, job.id)
             return
     try:
         cancelled = await manager.async_cancel_many(job_ids, str(Via.PANEL), connection.context(msg))
@@ -312,7 +318,10 @@ async def ws_reschedule(
 async def ws_clear_history(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any], manager: JobManager
 ) -> None:
-    """Delete every finished job."""
+    """Delete every finished job; this needs an administrator."""
+    if not connection.user.is_admin:
+        _unauthorized(connection, msg)
+        return
     connection.send_result(msg["id"], {"removed": await manager.async_clear_history()})
 
 
