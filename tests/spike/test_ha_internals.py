@@ -20,6 +20,7 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry, mock_platform
 
 from custom_components.at.const import DOMAIN
+from custom_components.at.ha_internal.recognize import _async_recognize
 from homeassistant.components import conversation
 from homeassistant.components.assist_pipeline import (
     PipelineEvent,
@@ -220,11 +221,17 @@ async def test_trigger_with_literal_hours_uses_only_public_api(hass: HomeAssista
     assert assist.turn_on_calls == []
 
 
+async def recognize_one(agent: DefaultAgent, user_input: conversation.ConversationInput) -> RecognizeResult | None:
+    """Return the first recognition, through the adapter that bridges the 2026.12 rename."""
+    results = await _async_recognize(agent, user_input)
+    return results[0] if results else None
+
+
 async def test_recognize_only_returns_intent_without_executing(hass: HomeAssistant, assist: Assist) -> None:
     """Item 2: recognition gives the intent and slots, runs nothing, and tells the failures apart."""
     agent = default_agent(hass)
 
-    exposed = await agent.async_recognize_intent(user_input("turn on the kitchen light", assist.device_id))
+    exposed = await recognize_one(agent, user_input("turn on the kitchen light", assist.device_id))
     assert exposed is not None
     assert exposed.intent.name == intent.INTENT_TURN_ON
     assert exposed.entities["name"].value == "Kitchen light"
@@ -233,19 +240,19 @@ async def test_recognize_only_returns_intent_without_executing(hass: HomeAssista
     assert assist.turn_on_calls == []
 
     # Not exposed: recognized like any other name; the target check below tells it apart.
-    unexposed = await agent.async_recognize_intent(user_input("turn on the garage light", assist.device_id))
+    unexposed = await recognize_one(agent, user_input("turn on the garage light", assist.device_id))
     assert unexposed is not None
     assert unexposed.intent.name == intent.INTENT_TURN_ON
     assert not unexposed.unmatched_entities
 
     # Unknown name: the best guess carries the unmatched name.
-    unknown = await agent.async_recognize_intent(user_input("turn on the zzz light", assist.device_id))
+    unknown = await recognize_one(agent, user_input("turn on the zzz light", assist.device_id))
     assert unknown is not None
     assert unknown.intent.name == intent.INTENT_TURN_ON
     assert unknown.unmatched_entities["name"].text.strip() == "zzz"
 
     # No intent at all.
-    assert await agent.async_recognize_intent(user_input("sing me a song about turnips", assist.device_id)) is None
+    assert await recognize_one(agent, user_input("sing me a song about turnips", assist.device_id)) is None
 
     # The target check the intent handler will make at run time, without running it.
     for name, matched, reason in (
