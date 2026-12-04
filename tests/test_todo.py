@@ -84,6 +84,12 @@ async def items(hass: HomeAssistant) -> list[dict]:
     return response[TODO]["items"]
 
 
+@pytest.fixture
+async def non_admin_user(hass: HomeAssistant) -> User:
+    """A user who may control entities but is not an administrator; the read-only user can't call to-do actions."""
+    return MockUser(groups=[await hass.auth.async_get_group(GROUP_ID_USER)]).add_to_hass(hass)
+
+
 async def todo_call(hass: HomeAssistant, service: str, data: dict, user: User | None = None) -> None:
     await hass.services.async_call(
         "todo",
@@ -176,6 +182,40 @@ async def test_delete_pending_cancels(
     assert old.id not in {j.id for j in manager.history()}
 
 
+async def test_delete_raw_action_needs_admin(
+    hass: HomeAssistant, manager: JobManager, non_admin_user: User, hass_admin_user: User
+) -> None:
+    """A non-admin can't remove a pending raw action from the list; an admin can."""
+    job = await manager.async_add(make_job(datetime.now(UTC) + timedelta(hours=1), raw_action=True))
+    with pytest.raises(Unauthorized):
+        await todo_call(hass, "remove_item", {"item": job.id}, non_admin_user)
+    assert manager.get(job.id).status is JobStatus.PENDING
+    await todo_call(hass, "remove_item", {"item": job.id}, hass_admin_user)
+    assert manager.get(job.id).status is JobStatus.CANCELLED
+
+
+async def test_delete_pending_non_admin_ok(hass: HomeAssistant, manager: JobManager, non_admin_user: User) -> None:
+    """A non-admin can still remove a pending job that is not a raw action."""
+    job = await manager.async_add(make_job(datetime.now(UTC) + timedelta(hours=1)))
+    await todo_call(hass, "remove_item", {"item": job.id}, non_admin_user)
+    assert manager.get(job.id).status is JobStatus.CANCELLED
+
+
+async def test_delete_finished_needs_admin(
+    hass: HomeAssistant, manager: JobManager, non_admin_user: User, hass_admin_user: User
+) -> None:
+    """A non-admin can't delete a finished job, and a mixed removal changes nothing; an admin can."""
+    pending = await manager.async_add(make_job(datetime.now(UTC) + timedelta(hours=1)))
+    done = await manager.async_add(make_job(datetime.now(UTC) + timedelta(hours=2)))
+    await manager.async_cancel(done.id, "voice")
+    with pytest.raises(Unauthorized):
+        await todo_call(hass, "remove_item", {"item": [pending.id, done.id]}, non_admin_user)
+    assert manager.get(pending.id).status is JobStatus.PENDING
+    assert done.id in {j.id for j in manager.history()}
+    await todo_call(hass, "remove_item", {"item": done.id}, hass_admin_user)
+    assert done.id not in {j.id for j in manager.history()}
+
+
 async def test_change_due_reschedules(hass: HomeAssistant, manager: JobManager) -> None:
     """Changing the due time of a pending item moves the job."""
     job = await manager.async_add(make_job(datetime.now(UTC) + timedelta(hours=1)))
@@ -193,12 +233,12 @@ async def test_complete_pending_runs_now(hass: HomeAssistant, manager: JobManage
 
 
 async def test_complete_raw_action_needs_admin(
-    hass: HomeAssistant, manager: JobManager, hass_read_only_user: User, hass_admin_user: User
+    hass: HomeAssistant, manager: JobManager, non_admin_user: User, hass_admin_user: User
 ) -> None:
     """A non-admin can't run a raw action job from the list; an admin can."""
     job = await manager.async_add(make_job(datetime.now(UTC) + timedelta(hours=1), raw_action=True))
     with pytest.raises(Unauthorized):
-        await todo_call(hass, "update_item", {"item": job.id, "status": "completed"}, hass_read_only_user)
+        await todo_call(hass, "update_item", {"item": job.id, "status": "completed"}, non_admin_user)
     assert manager.get(job.id).status is JobStatus.PENDING
     await todo_call(hass, "update_item", {"item": job.id, "status": "completed"}, hass_admin_user)
     assert manager.get(job.id).status is not JobStatus.PENDING
@@ -211,9 +251,11 @@ async def test_complete_raw_action_needs_admin(
         pytest.param({"due_datetime": "2026-11-19 08:00:00-06:00", "status": "completed"}, id="due_and_status"),
     ],
 )
-async def test_change_raw_action_due_needs_admin(hass: HomeAssistant, manager: JobManager, change: dict) -> None:
+async def test_change_raw_action_due_needs_admin(
+    hass: HomeAssistant, manager: JobManager, non_admin_user: User, change: dict
+) -> None:
     """A non-admin can't move a raw action job, and nothing changes before the check."""
-    user = MockUser(groups=[await hass.auth.async_get_group(GROUP_ID_USER)]).add_to_hass(hass)
+    user = non_admin_user
     job = await manager.async_add(make_job(datetime.now(UTC) + timedelta(hours=1), raw_action=True))
     due = job.due
     with pytest.raises(Unauthorized):

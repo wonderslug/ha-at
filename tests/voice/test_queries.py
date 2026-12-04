@@ -9,6 +9,7 @@ from custom_components.at.lang import get_language_pack
 from custom_components.at.voice.queries import (
     CancelQuery,
     ambiguous_speech,
+    cancel_admin_only_speech,
     cancel_all_speech,
     cancel_none_speech,
     cancel_one_speech,
@@ -176,6 +177,20 @@ def test_cancel_all_speech_singular() -> None:
     assert cancel_all_speech(PACK, 1, 0) == "Cancelled 1 job."
     assert cancel_all_speech(PACK, 1, 1) == "Cancelled 1 job. 1 job created by automations was left alone."
     assert cancel_all_speech(PACK, 0, 2) == "Cancelled 0 jobs. 2 jobs created by automations were left alone."
+
+
+def test_cancel_admin_only_speech() -> None:
+    """Jobs only an administrator may cancel are counted, and a single one is named."""
+    assert (
+        cancel_all_speech(PACK, 1, 0, 2) == "Cancelled 1 job. 2 jobs only an administrator can cancel were left alone."
+    )
+    assert cancel_all_speech(PACK, 0, 1, 1) == (
+        "Cancelled 0 jobs. 1 job created by automations was left alone."
+        " 1 job only an administrator can cancel was left alone."
+    )
+    assert cancel_admin_only_speech(PACK, _job(_at(0, 23)), NOW, TZ) == (
+        "Only an administrator can cancel turn on Porch Light at 11 PM."
+    )
 
 
 def test_spoken_summary_keeps_a_leading_acronym() -> None:

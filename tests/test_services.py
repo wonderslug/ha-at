@@ -325,12 +325,51 @@ async def test_cancel_by_id_and_all(hass: HomeAssistant, manager: JobManager, ha
     three = await manager.async_add(make_job(now + timedelta(hours=3), via=Via.SERVICE))
     four = await manager.async_add(make_job(now + timedelta(hours=4)))
 
-    assert await call(hass, "cancel", {"job_id": one.id}, user=hass_admin_user) == {"cancelled": [one.id]}
+    assert await call(hass, "cancel", {"job_id": one.id}, user=hass_admin_user) == {
+        "cancelled": [one.id],
+        "skipped": [],
+    }
     assert manager.get(one.id).result.cancelled_user_id == hass_admin_user.id
-    assert await call(hass, "cancel", {"job_id": [two.id]}) == {"cancelled": [two.id]}
+    assert await call(hass, "cancel", {"job_id": [two.id]}) == {"cancelled": [two.id], "skipped": []}
     response = await call(hass, "cancel", {"all": True})
     assert sorted(response["cancelled"]) == sorted([three.id, four.id])
+    assert response["skipped"] == []
     assert not manager.pending()
+
+
+async def test_cancel_raw_action_non_admin_unauthorized(
+    hass: HomeAssistant, manager: JobManager, hass_read_only_user: User
+) -> None:
+    """A non-admin can't cancel a raw action by id, and one among several cancels nothing."""
+    now = datetime(2026, 11, 18, 4, 22, tzinfo=UTC)
+    raw = await manager.async_add(make_job(now + timedelta(hours=1), raw_action=True))
+    picked = await manager.async_add(make_job(now + timedelta(hours=2)))
+    with pytest.raises(Unauthorized):
+        await call(hass, "cancel", {"job_id": [picked.id, raw.id]}, hass_read_only_user)
+    assert len(manager.pending()) == 2
+
+
+async def test_cancel_raw_action_admin_and_automation(
+    hass: HomeAssistant, manager: JobManager, hass_admin_user: User
+) -> None:
+    """An administrator, and a call with no user, can cancel a raw action."""
+    now = datetime(2026, 11, 18, 4, 22, tzinfo=UTC)
+    one = await manager.async_add(make_job(now + timedelta(hours=1), raw_action=True))
+    two = await manager.async_add(make_job(now + timedelta(hours=2), raw_action=True))
+    assert (await call(hass, "cancel", {"job_id": one.id}, hass_admin_user))["cancelled"] == [one.id]
+    assert (await call(hass, "cancel", {"job_id": two.id}))["cancelled"] == [two.id]
+
+
+async def test_cancel_all_non_admin_skips_raw_actions(
+    hass: HomeAssistant, manager: JobManager, hass_read_only_user: User
+) -> None:
+    """A non-admin's `all` cancels what it may and reports the raw actions it left."""
+    now = datetime(2026, 11, 18, 4, 22, tzinfo=UTC)
+    raw = await manager.async_add(make_job(now + timedelta(hours=1), raw_action=True))
+    picked = await manager.async_add(make_job(now + timedelta(hours=2)))
+    response = await call(hass, "cancel", {"all": True}, hass_read_only_user)
+    assert response == {"cancelled": [picked.id], "skipped": [raw.id]}
+    assert [job.id for job in manager.pending()] == [raw.id]
 
 
 async def test_cancel_requires_one_selector(hass: HomeAssistant, manager: JobManager) -> None:
@@ -376,6 +415,18 @@ async def test_clear_history(hass: HomeAssistant, manager: JobManager) -> None:
     await manager.async_cancel(job.id, "voice")
     assert await call(hass, "clear_history", {}) == {"removed": 1}
     assert manager.history() == []
+
+
+async def test_clear_history_non_admin_unauthorized(
+    hass: HomeAssistant, manager: JobManager, hass_read_only_user: User, hass_admin_user: User
+) -> None:
+    """A non-admin can't clear the history; an administrator can."""
+    job = await manager.async_add(make_job(datetime(2026, 11, 18, 5, 22, tzinfo=UTC)))
+    await manager.async_cancel(job.id, "voice")
+    with pytest.raises(Unauthorized):
+        await call(hass, "clear_history", {}, hass_read_only_user)
+    assert len(manager.history()) == 1
+    assert await call(hass, "clear_history", {}, hass_admin_user) == {"removed": 1}
 
 
 @pytest.mark.parametrize("service", ["cancel", "run_now"])

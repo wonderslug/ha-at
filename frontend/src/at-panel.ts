@@ -9,7 +9,7 @@ import "./components/upcoming-table";
 import { loadHaElements } from "./ha-elements";
 import { type Localize, makeLocalize } from "./localize";
 import { nextRetryDelay } from "./reconnect";
-import { applyChange, normalize, type PanelState } from "./state";
+import { applyChange, canManage, normalize, type PanelState } from "./state";
 import type { AtInfo, HomeAssistant, Job, PanelInfo, SubscribeEvent } from "./types";
 
 @customElement("at-panel")
@@ -165,7 +165,8 @@ export class AtPanel extends LitElement {
       return;
     }
     this.confirmCancelAll = false;
-    const ids = this.data.pending.map((j) => j.id);
+    const isAdmin = this.atInfo?.is_admin ?? false;
+    const ids = this.data.pending.filter((j) => canManage(j, isAdmin)).map((j) => j.id);
     if (ids.length) void this.call(() => api.cancel(hass, ids));
   }
 
@@ -211,7 +212,7 @@ export class AtPanel extends LitElement {
         >
           <ha-icon-button slot="trigger" .label=${localize("panel.more_options")} .path=${mdiDotsVertical}></ha-icon-button>
           <ha-dropdown-item value="cancel-all">${localize(this.confirmCancelAll ? "panel.confirm_cancel_all" : "panel.cancel_all")}</ha-dropdown-item>
-          <ha-dropdown-item value="clear-history">${localize("panel.clear_history")}</ha-dropdown-item>
+          ${isAdmin ? html`<ha-dropdown-item value="clear-history">${localize("panel.clear_history")}</ha-dropdown-item>` : nothing}
         </ha-dropdown>
         <div class="content" @run-job=${this.onRun} @cancel-job=${this.onCancel} @reschedule-job=${this.onReschedule} @open-job=${this.onOpen}>
           ${this.reconnecting ? html`<div class="notice">${localize("panel.reconnecting")}</div>` : nothing}

@@ -77,11 +77,11 @@ describe("at-upcoming-table", () => {
     expect(buttons(actions(el, 0), "ha-icon-button")).toEqual([]);
   });
 
-  it("hides run now from a non-admin for a raw action but keeps cancel", async () => {
+  it("hides run now and cancel from a non-admin for a raw action", async () => {
     const raw = job("raw", "pending", { raw_action: true });
     const picked = job("picked", "pending");
     const el = await mount("at-upcoming-table", { pending: [raw, picked], isAdmin: false });
-    expect(buttons(actions(el, 0), "ha-icon-button").map((b) => b.label)).toEqual(["Cancel"]);
+    expect(buttons(actions(el, 0), "ha-icon-button")).toEqual([]);
     expect(buttons(actions(el, 1), "ha-icon-button").map((b) => b.label)).toEqual(["Run now", "Cancel"]);
   });
 

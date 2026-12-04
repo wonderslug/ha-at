@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyChange, HISTORY_LIMIT, type PanelState, upcomingLabel, visibleHistory } from "../src/state";
+import { applyChange, canManage, HISTORY_LIMIT, type PanelState, upcomingLabel, visibleHistory } from "../src/state";
 import { nextRetryDelay } from "../src/reconnect";
 import type { Job, JobStatus } from "../src/types";
 import { enLocalize } from "./en-localize";
@@ -130,5 +130,18 @@ describe("visibleHistory", () => {
     const r = visibleHistory([...many(18, "failed", "f"), ...many(2)], "failed", true);
     expect(r.matching).toBe(18);
     expect(r.rows).toHaveLength(18);
+  });
+});
+
+describe("canManage", () => {
+  it("lets anyone manage a job that is not a raw action", () => {
+    expect(canManage(job("a", "pending"), false)).toBe(true);
+    expect(canManage(job("a", "pending"), true)).toBe(true);
+  });
+
+  it("keeps a raw action to administrators", () => {
+    const raw = { ...job("raw", "pending"), raw_action: true };
+    expect(canManage(raw, false)).toBe(false);
+    expect(canManage(raw, true)).toBe(true);
   });
 });

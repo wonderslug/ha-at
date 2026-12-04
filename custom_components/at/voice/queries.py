@@ -166,10 +166,17 @@ def _plural(key: str, count: int) -> str:
     return f"{key}_one" if count == 1 else key
 
 
-def cancel_all_speech(pack: LanguagePack, cancelled: int, left_alone: int) -> str:
-    """Say how many were cancelled and how many automation jobs were skipped."""
+def cancel_all_speech(pack: LanguagePack, cancelled: int, left_alone: int, admin_only: int = 0) -> str:
+    """Say how many were cancelled, how many automation jobs were skipped, and how many need an administrator."""
     responses = pack.responses
     text = str(responses[_plural("cancel_all", cancelled)]).format(count=cancelled)
     if left_alone > 0:
         text += str(responses[_plural("cancel_all_left", left_alone)]).format(count=left_alone)
+    if admin_only > 0:
+        text += str(responses[_plural("cancel_all_admin_only", admin_only)]).format(count=admin_only)
     return text
+
+
+def cancel_admin_only_speech(pack: LanguagePack, job: Job, now: datetime, tz: tzinfo) -> str:
+    """Say that the one matching job needs an administrator to cancel it."""
+    return str(pack.responses["cancel_admin_only"]).format(item=_item(pack, job, now, tz))

@@ -4,7 +4,7 @@ import { customElement, property } from "lit/decorators.js";
 import { formatCountdown, formatWhen } from "../format";
 import type { Localize } from "../localize";
 import { sourceLabel } from "../source";
-import { upcomingLabel } from "../state";
+import { canManage, upcomingLabel } from "../state";
 import type { DataTableColumns, HomeAssistant, Job } from "../types";
 
 interface Row {
@@ -40,10 +40,8 @@ export class UpcomingTable extends LitElement {
 
   private actions(row: Row) {
     if (row.running) return nothing;
-    const canRun = this.isAdmin || !row.job.raw_action;
-    return html`${canRun
-        ? html`<ha-icon-button .label=${this.localize("upcoming_table.run_now")} .path=${mdiPlay} @click=${(e: Event) => this.fire("run-job", row.job, e)}></ha-icon-button>`
-        : nothing}
+    if (!canManage(row.job, this.isAdmin)) return nothing;
+    return html`<ha-icon-button .label=${this.localize("upcoming_table.run_now")} .path=${mdiPlay} @click=${(e: Event) => this.fire("run-job", row.job, e)}></ha-icon-button>
       <ha-icon-button .label=${this.localize("upcoming_table.cancel")} .path=${mdiClose} @click=${(e: Event) => this.fire("cancel-job", row.job, e)}></ha-icon-button>`;
   }
 
