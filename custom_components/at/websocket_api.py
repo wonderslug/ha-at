@@ -12,6 +12,7 @@ from homeassistant.components.websocket_api.connection import ActiveConnection
 from homeassistant.components.websocket_api.decorators import async_response, websocket_command
 from homeassistant.components.websocket_api.messages import event_message
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
@@ -20,6 +21,7 @@ from .core.actions import (
     ActionNotAllowed,
     InvalidAction,
     async_summarize_action,
+    async_validate_action_steps,
     build_action_job,
     classify_picked_action,
     validate_action_config,
@@ -216,6 +218,11 @@ async def ws_schedule(
         connection.send_error(msg_id, "unauthorized", str(err))
         return
     except InvalidAction as err:
+        connection.send_error(msg_id, "invalid", str(err))
+        return
+    try:
+        await async_validate_action_steps(hass, action)
+    except (probatio.Invalid, HomeAssistantError) as err:
         connection.send_error(msg_id, "invalid", str(err))
         return
     job = build_action_job(
