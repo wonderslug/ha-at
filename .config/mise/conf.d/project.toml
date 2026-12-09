@@ -3,3 +3,6 @@
 # overrides go in the gitignored mise.local.toml.
 [tools]
 node = "22"
+
+[env]
+HA_BLUEPRINT_FLOOR_ACCEPTED = "2026.11"
