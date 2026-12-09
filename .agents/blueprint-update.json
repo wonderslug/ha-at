@@ -7,5 +7,9 @@
     "repository": "ha-at",
     "author": "Brian Towles"
   },
-  "skipped": ["pytest-homeassistant"]
+  "skipped": [
+    "pytest-homeassistant",
+    "user-docs-mapping"
+  ],
+  "reviewed": "9b4eea566e220497b3979d88900178d4d877d061"
 }
