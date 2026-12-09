@@ -96,7 +96,7 @@ Skills are validated by `script/skills-check` (part of `script/lint-check`, so C
 ### Agent plugins
 
 Home Assistant knowledge and working habits that a developer may want to turn off ship as plugins from
-[ha-custom-integration-skills](https://github.com/jpawlowski/ha-custom-integration-skills), pinned to one tag in
+[ha-custom-integration-skills](https://github.com/jpawlowski/ha-custom-integration-skills), pinned to the major tag `v1` in
 `.claude/settings.json`, `.github/copilot/settings.json`, `.codex/config.toml` and the OpenCode catalog URLs in
 `opencode.json`; `script/setup/bootstrap` installs them. Interviewing and planning are `haci-grill` and
 `haci-planning` (plugin `haci-plan`), the review pass is `haci-change-review` (`haci-review`), building is
@@ -105,8 +105,8 @@ Home Assistant knowledge and working habits that a developer may want to turn of
 `haci-testing`, `haci-modern-apis`, `haci-breaking-changes` and `haci-quality-review` (`haci-quality`), publishing is
 `haci-marketplace` (`haci-publish`), and backlog triage is `haci-issue-triage` with the autonomous `haci-issues` run
 (`haci-triage`, off by default). A skill's rules reach the files they govern as
-`.agents/instructions/haci.*.instructions.md`, which `script/haci-vendor` copies from the pinned tag — never edit them
-by hand. A plugin that is turned off leaves its task to the developer's own way of doing it. Those skills know no
+`.agents/instructions/haci.*.instructions.md`, which `script/haci-vendor` copies from the release `v1` points at, and the
+weekly haci Rules Update pull request keeps them there — never edit them by hand. A plugin that is turned off leaves its task to the developer's own way of doing it. Those skills know no
 repository; this one gives them:
 
 | They ask for                  | Here                                                                                                     |
@@ -264,8 +264,11 @@ its plugin:
   (`false` under `enabledPlugins` in `.claude/settings.local.json`), work their own way. Otherwise, in Claude Code, read
   its `SKILL.md` under `~/.claude/plugins/marketplaces/*/plugins/*/skills/` and follow it — a cloud session never adds
   it to the list later, and a local one only in its first moments.
-- **On someone's own machine** it installs the pinned tools when mise is present and only reports a checkout that still
-  needs `script/setup/bootstrap`. Run that yourself when the report comes — never install mise there unasked.
+- **On someone's own machine** it installs the pinned tools when mise is present, and in a checkout without a venv —
+  such as a new worktree — starts `script/setup/bootstrap` in the background. Tell the developer it runs, and wait
+  until `.local/bootstrap.status` reads `done` before `script/test`, `script/lint`, `script/type-check` or
+  `script/develop`; `.local/bootstrap.log` has the reason for `failed`, which is reported, not retried. Never install
+  mise there unasked.
 - **A cloud environment that asks for an install script** — Codex cloud writes one from this repository — uses
   `script/setup/toolchain --install-mise && script/setup/bootstrap`. Nothing else needs configuring.
 
