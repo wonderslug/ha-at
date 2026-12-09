@@ -34,13 +34,18 @@ scripts apply it themselves.
 ## With a coding agent
 
 When a session starts, `.agents/hooks/session-start.sh` prepares the checkout — Claude Code and Copilot run it through
-`.claude/settings.json`, Codex through `.codex/hooks.json`, OpenCode through its plugin. Nothing slow happens in front of
-the session; long work runs in the background and reports in `.local/<script>.status` and `.local/<script>.log`.
+`.claude/settings.json`, Codex through `.codex/hooks.json`, OpenCode through its plugin. Long work runs in the
+background and reports in `.local/<script>.status` and `.local/<script>.log`.
 
-- **On your machine** it checks the pinned tools and tells the agent when the checkout still needs
-  `script/setup/bootstrap`. It never installs mise there.
-- **In a Claude Code cloud session** it installs mise and runs `script/setup/bootstrap` in the background. Nothing has
-  to be configured in the cloud environment; wait for `.local/bootstrap.status` to read `done` before running tests.
+- **On your machine** a checkout without a venv, such as each new worktree an agent opens, runs
+  `script/setup/bootstrap` in the background when mise or uv is installed, and the agent tells you it runs. Each
+  worktree gets its own Home Assistant venv, so its first session costs disk space and a few minutes. A checkout that
+  is set up gets its pinned tools checked and its agent plugins updated in the background after a pull that moved
+  their pin or a new release under their major tag. A failed bootstrap is reported, not retried. It never installs
+  mise there.
+- **In a Claude Code cloud session** it first installs the agent plugins, which takes seconds, then runs
+  `script/setup/bootstrap` in the background. Nothing has to be configured in the cloud environment; wait for
+  `.local/bootstrap.status` to read `done` before running tests.
 - **In Codex cloud**, Codex builds the environment from the repository. `AGENTS.md` names the install command it
   should record: `script/setup/toolchain --install-mise && script/setup/bootstrap`.
 

@@ -96,8 +96,8 @@ Skills are validated by `script/skills-check` (part of `script/lint-check`, so C
 ### Agent plugins
 
 Home Assistant knowledge and working habits that a developer may want to turn off ship as plugins from
-[ha-custom-integration-skills](https://github.com/jpawlowski/ha-custom-integration-skills), pinned to the major tag `v1` in
-`.claude/settings.json`, `.github/copilot/settings.json`, `.codex/config.toml` and the OpenCode catalog URLs in
+[ha-custom-integration-skills](https://github.com/jpawlowski/ha-custom-integration-skills), pinned to the major tag
+`v1` in `.claude/settings.json`, `.github/copilot/settings.json`, `.codex/config.toml` and the OpenCode catalog URLs in
 `opencode.json`; `script/setup/bootstrap` installs them. Interviewing and planning are `haci-grill` and
 `haci-planning` (plugin `haci-plan`), the review pass is `haci-change-review` (`haci-review`), building is
 `haci-entity-platform`, `haci-service-action`, `haci-config-flow`, `haci-translations`, `haci-user-experience` and
@@ -105,9 +105,9 @@ Home Assistant knowledge and working habits that a developer may want to turn of
 `haci-testing`, `haci-modern-apis`, `haci-breaking-changes` and `haci-quality-review` (`haci-quality`), publishing is
 `haci-marketplace` (`haci-publish`), and backlog triage is `haci-issue-triage` with the autonomous `haci-issues` run
 (`haci-triage`, off by default). A skill's rules reach the files they govern as
-`.agents/instructions/haci.*.instructions.md`, which `script/haci-vendor` copies from the release `v1` points at, and the
-weekly haci Rules Update pull request keeps them there — never edit them by hand. A plugin that is turned off leaves its task to the developer's own way of doing it. Those skills know no
-repository; this one gives them:
+`.agents/instructions/haci.*.instructions.md`, which `script/haci-vendor` copies from the release `v1` points at,
+and the weekly haci Rules Update pull request keeps them there — never edit them by hand. A plugin that is turned off
+leaves its task to the developer's own way of doing it. Those skills know no repository; this one gives them:
 
 | They ask for                  | Here                                                                                                     |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------- |
