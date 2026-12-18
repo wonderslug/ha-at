@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.1](https://github.com/wonderslug/ha-at/compare/v2.0.0...v2.0.1) (2026-12-18)
+
+
+### 🐛 Fixed
+
+* run Home Assistant's full action validation when scheduling and running action jobs ([#84](https://github.com/wonderslug/ha-at/issues/84)) ([8231306](https://github.com/wonderslug/ha-at/commit/8231306f84aeb6d8a1e48c7ec586f0e1d3f70f19))
+
 ## [2.0.0](https://github.com/wonderslug/ha-at/compare/v1.0.2...v2.0.0) (2026-12-04)
 
 
