@@ -71,7 +71,7 @@ class JobExecutor:
                 key = "entity_unavailable" if registered else "entity_gone"
                 raise JobExecutionError(self._message(key, entity_id=entity_id))
         try:
-            sequence = cv.SCRIPT_SCHEMA(action)
+            sequence = await script.async_validate_actions_config(self._hass, cv.SCRIPT_SCHEMA(action))
             await script.Script(self._hass, sequence, f"at job {job.id}", DOMAIN).async_run(context=context)
         except vol.Invalid as err:
             names = ", ".join(str(s.get("action")) for s in action if isinstance(s, dict) and s.get("action"))

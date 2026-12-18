@@ -275,6 +275,14 @@ async def test_schedule_misshapen_action_non_admin_invalid(
     assert not manager.pending()
 
 
+async def test_schedule_device_action_for_missing_device_invalid(hass: HomeAssistant, manager: JobManager) -> None:
+    """A device action is checked by its platform when scheduled, so one for a missing device is refused."""
+    action = [{"device_id": "gone", "domain": "light", "entity_id": "light.porch", "type": "turn_on"}]
+    with pytest.raises(ServiceValidationError, match="Unknown device 'gone'"):
+        await call(hass, "schedule", {"action": action, "delay": {"minutes": 1}})
+    assert not manager.pending()
+
+
 async def test_schedule_raw_action_admin_ok(hass: HomeAssistant, manager: JobManager, hass_admin_user: User) -> None:
     """An admin can."""
     response = await call(hass, "schedule", {"action": ACTION, "delay": {"minutes": 1}}, hass_admin_user)

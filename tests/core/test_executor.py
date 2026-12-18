@@ -152,6 +152,13 @@ async def test_invalid_stored_action_without_a_name_uses_the_summary(hass: HomeA
         await JobExecutor(hass).async_execute(make_job(action=[{"delay": "not a time"}]))
 
 
+async def test_device_action_for_a_missing_device_fails_cleanly(hass: HomeAssistant) -> None:
+    """A device action is checked by its platform before it runs, so a removed device fails the job."""
+    action = [{"device_id": "gone", "domain": "light", "entity_id": "light.porch", "type": "turn_on"}]
+    with pytest.raises(JobExecutionError, match=r"Unknown device 'gone'"):
+        await JobExecutor(hass).async_execute(make_job(action=action))
+
+
 async def test_deleted_user_fails_job(hass: HomeAssistant) -> None:
     """A job whose scheduling user was deleted fails instead of running unrestricted."""
     hass.states.async_set("light.porch", "off")

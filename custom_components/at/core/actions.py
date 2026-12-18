@@ -14,6 +14,7 @@ from homeassistant.helpers import (
     floor_registry as fr,
     label_registry as lr,
 )
+from homeassistant.helpers.script import async_validate_actions_config
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
@@ -55,6 +56,20 @@ def validate_action_config(action: Any) -> list[dict[str, Any]]:
     steps = cv.ensure_list(action)
     cv.SCRIPT_SCHEMA(copy.deepcopy(steps))
     return copy.deepcopy(steps)
+
+
+async def async_validate_action_steps(hass: HomeAssistant, action: list[dict[str, Any]]) -> None:
+    """
+    Run Home Assistant's full action validation, including each step's platform checks.
+
+    Device actions, for example, are only checked against their device and integration here.
+
+    Raises:
+        probatio.Invalid: A step does not pass its platform's validation.
+        HomeAssistantError: A step refers to something that does not exist, such as a removed device.
+
+    """
+    await async_validate_actions_config(hass, cv.SCRIPT_SCHEMA(copy.deepcopy(action)))
 
 
 def _is_template(value: Any) -> bool:

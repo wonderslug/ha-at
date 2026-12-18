@@ -3,11 +3,14 @@
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
+import probatio
+
 from custom_components.at.const import DOMAIN
 from custom_components.at.core.actions import (
     ActionNotAllowed,
     InvalidAction,
     async_summarize_action,
+    async_validate_action_steps,
     build_action_job,
     classify_picked_action,
 )
@@ -17,7 +20,7 @@ from custom_components.at.core.timeparse import TimeParseError, parse_time_text,
 from custom_components.at.lang import get_language_pack
 from custom_components.at.lang.en import EN
 from custom_components.at.voice.scheduling import ScheduleRefused, async_schedule_command
-from homeassistant.exceptions import ServiceValidationError, Unauthorized
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError, Unauthorized
 from homeassistant.util import dt as dt_util
 
 from .common import async_get_manager
@@ -102,6 +105,10 @@ async def async_handle_schedule(hass: HomeAssistant, call: ServiceCall) -> Servi
         action: list[dict[str, Any]] = data["action"]
         pack = get_language_pack(hass.config.language)
         raw_action = await _raw_action(hass, call, action, pack)
+        try:
+            await async_validate_action_steps(hass, action)
+        except (probatio.Invalid, HomeAssistantError) as err:
+            raise _invalid("invalid_action", error=str(err)) from err
         summary = name or await async_summarize_action(hass, action, pack or EN)
         job = build_action_job(
             hass,
