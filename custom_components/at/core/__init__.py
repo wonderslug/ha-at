@@ -1,1 +1,1 @@
-"""Pure-Python core logic (no Home Assistant imports)."""
+"""The job queue: models, storage, timers and execution; only models and timeparse are free of Home Assistant."""
