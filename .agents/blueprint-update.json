@@ -9,7 +9,10 @@
   },
   "skipped": [
     "pytest-homeassistant",
-    "user-docs-mapping"
+    "user-docs-mapping",
+    "agents-md-codex-limit",
+    "marketplace-only",
+    "built-on-topic"
   ],
-  "reviewed": "9b4eea566e220497b3979d88900178d4d877d061"
+  "reviewed": "2ccae366af6a92a5169925f2fa9730a6e83c50bb"
 }

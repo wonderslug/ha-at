@@ -1,3 +1,5 @@
+<!-- ha-marketplace:exclude-start -->
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/brand/logo.svg">
@@ -12,6 +14,28 @@
 
 [![hacs][hacsbadge]][hacs]
 ![Project Maintenance][maintenance-shield]
+
+<!-- ha-marketplace:exclude-end -->
+
+<!-- blueprint-origin:start -->
+<!-- Optional: move or delete this block. If you keep the seals, leave them unchanged; the sentence is yours.
+     The release notes get them from .github/release-notes/footer.md. -->
+<a href="https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md#cared-for">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/cared-for-dark.svg">
+    <img src="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/cared-for-light.svg" alt="Cared for by a person" width="120" height="120" align="right">
+  </picture>
+</a>
+<a href="https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md#built-to-last">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-to-last-dark.svg">
+    <img src="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-to-last-light.svg" alt="Built to last, HA Blueprint" width="120" height="120" align="right">
+  </picture>
+</a>
+
+AI tools help build this. Deciding what goes in and keeping it working still takes a person's time.
+
+<!-- blueprint-origin:end -->
 
 **Tell Home Assistant what to do later, and it remembers.**
 
@@ -79,21 +103,21 @@ actions:
 > [!NOTE]
 > Voice and text scheduling works in the languages that have a voice pack; see [Languages](docs/user/TRANSLATING.md#languages). Only commands that Home Assistant's built-in agent understands can be scheduled. See [known limitations](docs/user/CONFIGURATION.md#known-limitations).
 
+<!-- ha-marketplace:exclude-start -->
+
 ## Installation
 
 Search for **at: Scheduled Jobs** in the Marketplace (Home Assistant 2026.11 and newer) or in HACS, and download it.
-
-<!-- ha-marketplace:exclude-start -->
 
 Or open it directly:
 
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=wonderslug&repository=ha-at&category=integration)
 
-<!-- ha-marketplace:exclude-end -->
-
 Then add the integration:
 
 [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=at)
+
+<!-- ha-marketplace:exclude-end -->
 
 The setup asks for nothing, and only one instance can be added. Then say or type "turn on the porch light in 5 minutes" and watch the job appear in the **Scheduled Jobs** panel.
 
@@ -129,7 +153,11 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ---
 
+<!-- ha-marketplace:exclude-start -->
+
 **Made with ❤️ by [@wonderslug][user_profile]**
+
+<!-- ha-marketplace:exclude-end -->
 
 ---
 
