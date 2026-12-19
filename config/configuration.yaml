@@ -36,11 +36,31 @@ frontend:
   # Optional: Enable custom themes
   # themes: !include_dir_merge_named themes
 
-automation:
+automation: !include automations.yaml
 
-script:
+script: !include scripts.yaml
 
 scene:
+  - name: Test Scene
+    entities:
+      light.bed_light: "on"
+      light.ceiling_lights: "off"
+
+# Fake devices of every basic type for testing the at integration
+# https://www.home-assistant.io/integrations/demo/
+demo:
+
+# A media player that can search and play, and a voice satellite that takes broadcasts,
+# for the commands the demo integration can't run. Lives in config/custom_components/dev_media, which git ignores.
+media_player:
+  - platform: dev_media
+    name: Kitchen Speaker
+    unique_id: dev_media_kitchen_speaker
+
+assist_satellite:
+  - platform: dev_media
+    name: Kitchen Satellite
+    unique_id: dev_media_kitchen_satellite
 
 # Useful default_config integrations for development
 # https://www.home-assistant.io/integrations/history/
