@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.1.0](https://github.com/wonderslug/ha-at/compare/v2.0.0...v2.1.0) (2026-12-28)
+
+
+### 🎉 What's new
+
+* **i18n:** add Ukrainian strings and panel translation ([#64](https://github.com/wonderslug/ha-at/issues/64)) ([5e30304](https://github.com/wonderslug/ha-at/commit/5e303049ca101f47d678853cf3549186a19cc19c))
+
+
+### 🐛 Fixed
+
+* run Home Assistant's full action validation when scheduling and running action jobs ([#84](https://github.com/wonderslug/ha-at/issues/84)) ([8231306](https://github.com/wonderslug/ha-at/commit/8231306f84aeb6d8a1e48c7ec586f0e1d3f70f19))
+
 ## [2.0.0](https://github.com/wonderslug/ha-at/compare/v1.0.2...v2.0.0) (2026-12-04)
 
 
